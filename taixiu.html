@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ROYAL CASINO - PROFESSIONAL SYSTEM</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Roboto:wght@400;700&display=swap');
+        
+        :root {
+            --gold: #d4af37;
+            --gold-light: #f3cf7a;
+            --tai: #ff4d4d;
+            --xiu: #3b82f6;
+            --bg: #050505;
+            --grid: rgba(255, 255, 255, 0.08);
+        }
+
+        * { cursor: default; box-sizing: border-box; user-select: none; }
+        body, html { margin: 0; padding: 0; height: 100%; overflow: hidden; background: var(--bg); font-family: 'Roboto', sans-serif; color: #fff; }
+
+        /* --- AUTH SCREEN (LOGIN/REGISTER) --- */
+        #landing { position: fixed; inset: 0; z-index: 9999; background: radial-gradient(circle, #1a1a1a 0%, #000 100%); display: flex; justify-content: center; align-items: center; }
+        .auth-card { background: rgba(10,10,10,0.95); padding: 40px; border: 1px solid var(--gold); border-radius: 20px; width: 400px; text-align: center; box-shadow: 0 0 50px #000; }
+        .auth-tabs { display: flex; border-bottom: 1px solid #333; margin-bottom: 25px; }
+        .auth-tab { flex: 1; padding: 12px; cursor: pointer; color: #555; font-family: 'Cinzel'; font-weight: bold; transition: 0.3s; }
+        .auth-tab.active { color: var(--gold); border-bottom: 2px solid var(--gold); }
+        .auth-input { width: 100%; background: #000; border: 1px solid #333; padding: 15px; color: #fff; border-radius: 8px; outline: none; text-align: center; margin-bottom: 20px; font-size: 16px; }
+        .auth-input:focus { border-color: var(--gold); box-shadow: 0 0 10px rgba(212,175,55,0.2); }
+
+        /* --- MAIN INTERFACE --- */
+        #game-screen { display: none; height: 100vh; background: radial-gradient(circle, #152015 0%, #000 100%); position: relative; }
+        .top-bar { height: 70px; background: rgba(0,0,0,0.9); border-bottom: 1px solid var(--gold); display: flex; justify-content: space-between; align-items: center; padding: 0 40px; }
+        
+        .stage { height: 45vh; display: flex; justify-content: center; align-items: center; perspective: 2000px; position: relative; }
+        .btn-so-do { position: absolute; left: 40px; top: 50%; transform: translateY(-50%); padding: 12px 25px; border: 2px solid var(--gold); border-radius: 10px; color: var(--gold); font-family: 'Cinzel'; font-weight: 900; background: rgba(212,175,55,0.1); cursor: pointer; }
+
+        /* PLATE 270PX */
+        .luxury-plate { width: 270px; height: 270px; background: #111; border-radius: 50%; border: 12px solid #222; box-shadow: 0 0 0 2px var(--gold), 0 20px 50px rgba(0,0,0,0.8); display: flex; justify-content: center; align-items: center; gap: 15px; }
+        
+        /* DICE 3D */
+        .dice-wrap { width: 55px; height: 55px; position: relative; transform-style: preserve-3d; transition: transform 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .dice-face { position: absolute; width: 55px; height: 55px; background: #fff; border-radius: 10px; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 5px; backface-visibility: hidden; border: 1px solid #ccc; }
+        .f1 { transform: rotateY(0deg) translateZ(27.5px); } .f6 { transform: rotateY(180deg) translateZ(27.5px); }
+        .f3 { transform: rotateY(90deg) translateZ(27.5px); } .f4 { transform: rotateY(-90deg) translateZ(27.5px); }
+        .f2 { transform: rotateX(90deg) translateZ(27.5px); } .f5 { transform: rotateX(-90deg) translateZ(27.5px); }
+        .dot { width: 11px; height: 11px; border-radius: 50%; align-self: center; justify-self: center; }
+        .dot.red { background: radial-gradient(circle, #ff4d4d, #800); } .dot.black { background: radial-gradient(circle, #444, #000); }
+        .tossing { animation: tossing 0.8s ease-out forwards; }
+        @keyframes tossing { 0% { transform: translateY(0); } 50% { transform: translateY(-250px) rotateX(720deg) rotateY(360deg); } 100% { transform: translateY(0) rotateX(1440deg) rotateY(720deg); } }
+
+        /* CHART POPUP */
+        #history-popup { position: fixed; inset: 0; z-index: 10000; background: rgba(0,0,0,0.98); display: none; justify-content: center; align-items: center; }
+        .history-content { width: 1000px; background: #0a0f1e; border: 1px solid var(--gold); border-radius: 20px; padding: 35px; }
+        .chart-legend { display: flex; justify-content: center; gap: 30px; margin-bottom: 25px; font-size: 13px; font-weight: bold; background: rgba(255,255,255,0.03); padding: 10px; border-radius: 10px; }
+        .legend-item { display: flex; align-items: center; gap: 10px; }
+        .legend-color { width: 15px; height: 15px; border-radius: 3px; }
+        
+        .chart-box { display: grid; grid-template-columns: 50px 1fr; gap: 15px; margin-bottom: 25px; }
+        .y-axis { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; color: #666; font-size: 12px; font-family: monospace; padding: 5px 0; }
+        .canvas-wrapper { background: #050810; height: 200px; border: 1px solid #1e293b; position: relative; }
+        canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+        /* BETTING PANEL */
+        .bet-panel { position: absolute; bottom: 30px; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+        .chip-box { display: flex; gap: 15px; }
+        .chip { width: 60px; height: 60px; border-radius: 50%; border: 2px dashed var(--gold); display: flex; justify-content: center; align-items: center; color: var(--gold); font-weight: bold; font-size: 14px; cursor: pointer; transition: 0.2s; background: rgba(0,0,0,0.6); }
+        .chip.active-chip { background: var(--gold); color: #000; border-style: solid; transform: translateY(-10px); box-shadow: 0 10px 20px rgba(212,175,55,0.4); }
+        
+        .btn-side { width: 180px; height: 85px; border-radius: 15px; border: 4px solid rgba(255,255,255,0.1); font-family: 'Cinzel'; font-size: 32px; color: #fff; cursor: pointer; transition: 0.3s; }
+        .tai { background: var(--tai); } .xiu { background: var(--xiu); }
+        .btn-side.active { border-color: #fff; transform: scale(1.05); box-shadow: 0 0 30px rgba(255,255,255,0.3); }
+        .btn-action { padding: 15px 70px; background: var(--gold); border: none; border-radius: 8px; font-family: 'Cinzel'; font-weight: 900; font-size: 20px; cursor: pointer; color: #000; }
+
+        /* RESULT MODAL (LOCK 3S) */
+        #modal { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0); background: #000; border: 2px solid var(--gold); padding: 50px; z-index: 11000; text-align: center; transition: 0.3s; border-radius: 20px; min-width: 400px; }
+        #modal.open { transform: translate(-50%, -50%) scale(1); }
+    </style>
+</head>
+<body>
+
+    <div id="landing">
+        <div class="auth-card">
+            <h1 style="font-family:'Cinzel'; color:var(--gold); margin:0 0 25px 0; font-size: 36px;">ROYAL CASINO</h1>
+            <div class="auth-tabs">
+                <div id="tab-l" class="auth-tab active" onclick="setAuth('login')">ĐĂNG NHẬP</div>
+                <div id="tab-r" class="auth-tab" onclick="setAuth('reg')">ĐĂNG KÝ</div>
+            </div>
+            <input type="text" id="auth-input" class="auth-input" placeholder="TÊN TÀI KHOẢN...">
+            <div id="auth-err" style="color: var(--tai); font-size: 13px; margin-bottom: 15px; height: 18px;"></div>
+            <button class="btn-action" onclick="handleAuth()" style="width:100%">KHỞI CHẠY</button>
+        </div>
+    </div>
+
+    <div id="game-screen">
+        <div class="top-bar">
+            <div id="user-display" style="color:var(--gold); font-family:'Cinzel'; font-weight: 900; font-size: 20px;">VIP: ---</div>
+            <div style="font-size: 28px; color: var(--gold-light); font-weight: 900;">$ <span id="balance">0</span></div>
+        </div>
+
+        <div id="modal">
+            <h1 id="res-t" style="font-family:'Cinzel'; font-size:50px; margin:0;"></h1>
+            <p id="res-b" style="font-size:30px; margin:20px 0; font-weight: bold;"></p>
+            <button class="btn-action" id="close-btn" onclick="closeM()">XÁC NHẬN (3s)</button>
+        </div>
+
+        <div class="stage">
+            <div class="btn-so-do" onclick="toggleHistory()">SƠ ĐỒ CẦU</div>
+            <div class="luxury-plate">
+                <div class="dice-wrap" id="d1"></div>
+                <div class="dice-wrap" id="d2"></div>
+                <div class="dice-wrap" id="d3"></div>
+            </div>
+        </div>
+
+        <div class="bet-panel">
+            <div class="chip-box">
+                <div class="chip" onclick="selectChip(10000, this)">10K</div>
+                <div class="chip" onclick="selectChip(50000, this)">50K</div>
+                <div class="chip" onclick="selectChip(100000, this)">100K</div>
+                <div class="chip" onclick="selectChip(500000, this)">500K</div>
+                <div class="chip" onclick="selectChip('all', this)">ALL</div>
+            </div>
+            <div style="display: flex; gap: 25px;">
+                <button class="btn-side tai" id="btn-tai" onclick="selectSide('TAI')">TÀI</button>
+                <button class="btn-side xiu" id="btn-xiu" onclick="selectSide('XIU')">XỈU</button>
+            </div>
+            <button class="btn-action" onclick="shake()">LẮC XÚC XẮC</button>
+        </div>
+    </div>
+
+    <div id="history-popup">
+        <div class="history-content">
+            <span onclick="toggleHistory()" style="float:right; color:var(--gold); font-size:45px; cursor:pointer; line-height:20px;">&times;</span>
+            <h2 style="text-align:center; color:var(--gold); font-family:'Cinzel'; margin:0 0 25px 0;">PHÂN TÍCH CẦU ĐƯỜNG THẲNG</h2>
+            
+            <div class="chart-legend">
+                <div class="legend-item"><div class="legend-color" style="background:#ff4d4d"></div><span>XÍ NGẦU 1</span></div>
+                <div class="legend-item"><div class="legend-color" style="background:#f3cf7a"></div><span>XÍ NGẦU 2</span></div>
+                <div class="legend-item"><div class="legend-color" style="background:#a855f7"></div><span>XÍ NGẦU 3</span></div>
+                <div class="legend-item"><div class="legend-color" style="background:rgba(255,255,255,0.5)"></div><span>ĐƯỜNG TỔNG</span></div>
+            </div>
+
+            <div class="chart-box">
+                <div class="y-axis"><span>18</span><span>15</span><span>12</span><span>9</span><span>6</span><span>3</span></div>
+                <div class="canvas-wrapper"><canvas id="canvasTotal"></canvas></div>
+            </div>
+            <div class="chart-box">
+                <div class="y-axis"><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div>
+                <div class="canvas-wrapper"><canvas id="canvasDice"></canvas></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let wallet = 0, currentUser = "", currentSide = null, betAmount = 0, isLocked = false, historyData = [], mode = 'login';
+
+        // 1. KHỞI TẠO XÚC XẮC
+        function buildDice() {
+            [1,2,3].forEach(id => {
+                const dice = document.getElementById('d'+id);
+                const dots = { 1:[4], 2:[2,6], 3:[2,4,6], 4:[0,2,6,8], 5:[0,2,4,6,8], 6:[0,2,3,5,6,8] };
+                dice.innerHTML = '';
+                for(let v=1; v<=6; v++){
+                    const face = document.createElement('div'); face.className = `dice-face f${v}`;
+                    for(let i=0; i<9; i++) {
+                        const d = document.createElement('div');
+                        if(dots[v].includes(i)) d.className = `dot ${v===1||v===4 ? 'red' : 'black'}`;
+                        face.appendChild(d);
+                    }
+                    dice.appendChild(face);
+                }
+            });
+        }
+        buildDice();
+
+        // 2. HỆ THỐNG ĐĂNG NHẬP / LƯU TRỮ
+        function setAuth(m) {
+            mode = m;
+            document.getElementById('tab-l').className = m==='login'?'auth-tab active':'auth-tab';
+            document.getElementById('tab-r').className = m==='reg'?'auth-tab active':'auth-tab';
+            document.getElementById('auth-err').innerText = "";
+        }
+
+        function handleAuth() {
+            const name = document.getElementById('auth-input').value.trim().toUpperCase();
+            if(!name) return;
+            const data = localStorage.getItem('royal_' + name);
+
+            if(mode === 'reg') {
+                if(data) return document.getElementById('auth-err').innerText = "Tên này đã tồn tại!";
+                wallet = 1000000;
+                save(name);
+                start(name);
+            } else {
+                if(!data) return document.getElementById('auth-err').innerText = "Không tìm thấy tài khoản!";
+                wallet = JSON.parse(data).wallet;
+                start(name);
+            }
+        }
+
+        function save(n) { localStorage.setItem('royal_' + (n||currentUser), JSON.stringify({wallet: wallet})); }
+
+        function start(n) {
+            currentUser = n;
+            document.getElementById('user-display').innerText = "VIP: " + n;
+            document.getElementById('balance').innerText = wallet.toLocaleString();
+            document.getElementById('landing').style.display = 'none';
+            document.getElementById('game-screen').style.display = 'block';
+        }
+
+        // 3. LOGIC CHƠI GAME
+        function selectChip(v, el) {
+            if(isLocked) return;
+            betAmount = (v === 'all') ? wallet : v;
+            document.querySelectorAll('.chip').forEach(c => c.classList.remove('active-chip'));
+            el.classList.add('active-chip');
+        }
+
+        function selectSide(s) {
+            if(isLocked) return;
+            currentSide = s;
+            document.querySelectorAll('.btn-side').forEach(b => b.classList.remove('active'));
+            document.getElementById('btn-'+s.toLowerCase()).classList.add('active');
+        }
+
+        function shake() {
+            if(isLocked || !currentSide || betAmount <= 0 || betAmount > wallet) return;
+            isLocked = true;
+            const dice = [document.getElementById('d1'), document.getElementById('d2'), document.getElementById('d3')];
+            dice.forEach(d => { d.classList.remove('tossing'); void d.offsetWidth; d.classList.add('tossing'); });
+
+            setTimeout(() => {
+                const r = [Math.floor(Math.random()*6)+1, Math.floor(Math.random()*6)+1, Math.floor(Math.random()*6)+1];
+                const rots = { 1:'rotateX(0deg) rotateY(0deg)', 6:'rotateX(0deg) rotateY(180deg)', 3:'rotateX(0deg) rotateY(-90deg)', 4:'rotateX(0deg) rotateY(90deg)', 2:'rotateX(-90deg) rotateY(0deg)', 5:'rotateX(90deg) rotateY(0deg)' };
+                dice.forEach((d, i) => { d.classList.remove('tossing'); d.style.transform = rots[r[i]]; });
+                
+                let total = r[0]+r[1]+r[2];
+                let winSide = total >= 11 ? 'TAI' : 'XIU';
+                historyData.push({total, dice: [...r], winSide});
+                if(historyData.length > 20) historyData.shift();
+
+                setTimeout(() => {
+                    let isWin = currentSide === winSide;
+                    wallet = isWin ? wallet + betAmount : wallet - betAmount;
+                    save();
+                    document.getElementById('balance').innerText = wallet.toLocaleString();
+                    showModal(isWin ? "THẮNG LỚN" : "THẤT BẠI", `${total} Điểm - ${winSide}`);
+                }, 700);
+            }, 800);
+        }
+
+        function showModal(t, b) {
+            const m = document.getElementById('modal');
+            const btn = document.getElementById('close-btn');
+            document.getElementById('res-t').innerText = t;
+            document.getElementById('res-t').style.color = t==="THẮNG LỚN"?"#2ecc71":"#e74c3c";
+            document.getElementById('res-b').innerText = b;
+            m.classList.add('open');
+            let s = 3; btn.innerText = `XÁC NHẬN (${s}s)`;
+            const timer = setInterval(() => { s--; btn.innerText = `XÁC NHẬN (${s}s)`; if(s<=0){ clearInterval(timer); closeM(); } }, 1000);
+        }
+
+        function closeM() { document.getElementById('modal').classList.remove('open'); isLocked = false; }
+
+        function toggleHistory() {
+            const p = document.getElementById('history-popup');
+            p.style.display = p.style.display === 'flex' ? 'none' : 'flex';
+            if(p.style.display === 'flex') { draw('canvasTotal', 'total'); draw('canvasDice', 'dice'); }
+        }
+
+        // 4. VẼ SƠ ĐỒ HÀNG CỘT ĐOÀN HOÀNG
+        function draw(id, type) {
+            const cv = document.getElementById(id);
+            const ctx = cv.getContext('2d');
+            cv.width = cv.parentElement.clientWidth;
+            cv.height = cv.parentElement.clientHeight;
+            
+            const cols = 20, rows = 5;
+            const cw = cv.width / cols, rh = cv.height / rows;
+
+            // KẺ LƯỚI GRID
+            ctx.strokeStyle = "rgba(255,255,255,0.08)"; ctx.lineWidth = 1;
+            for(let i=0; i<=cols; i++){ ctx.beginPath(); ctx.moveTo(i*cw, 0); ctx.lineTo(i*cw, cv.height); ctx.stroke(); }
+            for(let i=0; i<=rows; i++){ ctx.beginPath(); ctx.moveTo(0, i*rh); ctx.lineTo(cv.width, i*rh); ctx.stroke(); }
+
+            if(historyData.length < 1) return;
+
+            const plot = (data, color, isT) => {
+                ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 2.5;
+                data.forEach((v, i) => {
+                    const x = i * cw + cw/2;
+                    const y = isT ? cv.height - ((v-3)/15 * (cv.height-30)+15) : cv.height - ((v-1)/5 * (cv.height-30)+15);
+                    if(i===0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+                });
+                ctx.stroke();
+
+                data.forEach((v, i) => {
+                    const x = i * cw + cw/2;
+                    const y = isT ? cv.height - ((v-3)/15 * (cv.height-30)+15) : cv.height - ((v-1)/5 * (cv.height-30)+15);
+                    ctx.beginPath(); ctx.arc(x, y, 6, 0, Math.PI*2);
+                    ctx.fillStyle = isT ? (historyData[i].winSide==='TAI'?'#ff4d4d':'#3b82f6') : color;
+                    ctx.fill();
+                    ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.stroke();
+                });
+            };
+
+            if(type === 'total') {
+                plot(historyData.map(d=>d.total), "rgba(255,255,255,0.4)", true);
+            } else {
+                const colors = ['#ff4d4d', '#f3cf7a', '#a855f7'];
+                [0,1,2].forEach(idx => plot(historyData.map(d=>d.dice[idx]), colors[idx], false));
+            }
+        }
+    </script>
+</body>
+</html>
